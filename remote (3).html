@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d19">
+<title>Arena Pro Remote</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+body{background:#070b14;color:#f8fafc;font-family:Inter,system-ui,sans-serif;user-select:none}
+.panel{background:#111827;border:1px solid #293548;border-radius:18px}
+.btn{min-height:64px;border-radius:16px;font-weight:900;font-size:20px;touch-action:manipulation}
+.small{min-height:48px;font-size:14px}
+.plus{background:#059669;color:white}
+.minus{background:#334155;color:#fff}
+.accent{background:#f59e0b;color:#111827}
+.muted{background:#1e293b;color:#e2e8f0}
+.danger{background:#be123c;color:white}
+
+/* Input token yang jelas terlihat */
+#token{
+  background:#f8fafc !important;
+  color:#0f172a !important;
+  border:3px solid #f59e0b !important;
+  letter-spacing:0.35em;
+  font-size:1.75rem;
+  font-weight:900;
+  text-transform:uppercase;
+}
+#token::placeholder{
+  color:#94a3b8;
+  letter-spacing:0.15em;
+  font-weight:700;
+}
+#token:focus{
+  outline:none;
+  border-color:#fbbf24;
+  box-shadow:0 0 0 4px rgba(245,158,11,0.35);
+}
+</style>
+</head>
+<body class="min-h-screen p-3">
+<main class="max-w-xl mx-auto space-y-3">
+
+<header class="flex items-center justify-between">
+  <div>
+    <div class="font-black tracking-widest">ARENA<span class="text-amber-400">PRO</span></div>
+    <div class="text-xs text-slate-400">REMOTE CONTROL</div>
+  </div>
+  <span id="connection" class="text-xs rounded-full bg-slate-800 px-3 py-2">Belum terhubung</span>
+</header>
+
+<section id="connect" class="panel p-5 space-y-4">
+  <div>
+    <h1 class="font-bold text-xl">Hubungkan ke TV</h1>
+    <p class="text-sm text-slate-400 mt-1">Masukkan token 8 karakter yang tampil di layar TV. Tidak perlu Gmail atau password.</p>
+  </div>
+
+  <div>
+    <label for="token" class="block text-xs font-bold text-amber-400 tracking-wider mb-2">TOKEN TV</label>
+    <input
+      id="token"
+      type="text"
+      maxlength="8"
+      autocomplete="one-time-code"
+      placeholder="ABCDEFGH"
+      spellcheck="false"
+      autocapitalize="characters"
+      class="w-full rounded-2xl p-5 text-center"
+    >
+  </div>
+
+  <button id="connectBtn" onclick="connectTV()" class="btn accent w-full">
+    HUBUNGKAN KE TV
+  </button>
+
+  <p id="connectMsg" class="text-sm text-amber-300 text-center min-h-[1.25rem]"></p>
+</section>
+
+<section id="controls" class="hidden space-y-3">
+  <div class="panel p-3 flex items-center justify-between">
+    <div>
+      <div class="text-xs text-slate-400">CABANG OLAHRAGA</div>
+      <div id="sportLabel" class="font-bold">-</div>
+    </div>
+    <button class="btn small muted px-4" onclick="send('swap')">⇄ TUKAR SISI</button>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="panel p-3 space-y-2">
+      <div id="homeName" class="text-center font-black truncate">TIM KIRI</div>
+      <div id="homeScore" class="text-center text-5xl font-black">0</div>
+      <button class="btn plus w-full" onclick="send('score+', {side:'home'})">+1 POIN</button>
+      <button class="btn minus w-full" onclick="send('score-', {side:'home'})">−1 POIN</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('sets+', {side:'home'})">Set +</button>
+        <button class="btn small muted" onclick="send('sets-', {side:'home'})">Set −</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('timeout',{side:'home',index:1})">TO 1</button>
+        <button class="btn small muted" onclick="send('timeout',{side:'home',index:2})">TO 2</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('foul+', {side:'home'})">Foul +</button>
+        <button class="btn small muted" onclick="send('foul-', {side:'home'})">Foul −</button>
+      </div>
+    </div>
+
+    <div class="panel p-3 space-y-2">
+      <div id="awayName" class="text-center font-black truncate">TIM KANAN</div>
+      <div id="awayScore" class="text-center text-5xl font-black">0</div>
+      <button class="btn plus w-full" onclick="send('score+', {side:'away'})">+1 POIN</button>
+      <button class="btn minus w-full" onclick="send('score-', {side:'away'})">−1 POIN</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('sets+', {side:'away'})">Set +</button>
+        <button class="btn small muted" onclick="send('sets-', {side:'away'})">Set −</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('timeout',{side:'away',index:1})">TO 1</button>
+        <button class="btn small muted" onclick="send('timeout',{side:'away',index:2})">TO 2</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn small muted" onclick="send('foul+', {side:'away'})">Foul +</button>
+        <button class="btn small muted" onclick="send('foul-', {side:'away'})">Foul −</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel p-3 space-y-2">
+    <div class="text-xs text-slate-400 font-bold">KONTROL PERTANDINGAN</div>
+    <div class="grid grid-cols-2 gap-2">
+      <button class="btn small accent" onclick="send('serve')">⇄ PINDAH SERVE</button>
+      <button class="btn small muted" onclick="send('finish')">SELESAI SET / BABAK</button>
+      <button class="btn small muted" onclick="send('period-')">BABAK −</button>
+      <button class="btn small muted" onclick="send('period+')">BABAK +</button>
+      <button class="btn small plus" onclick="send('timer')">▶ / Ⅱ TIMER</button>
+      <button class="btn small muted" onclick="send('timer-reset')">RESET TIMER</button>
+      <button class="btn small muted" onclick="send('whistle')">PELUIT</button>
+      <button class="btn small danger" onclick="send('buzzer')">BUZZER</button>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <button class="btn small muted" onclick="send('sport',{sport:'volleyball'})">VOLI</button>
+      <button class="btn small muted" onclick="send('sport',{sport:'badminton'})">BADMINTON</button>
+      <button class="btn small muted" onclick="send('sport',{sport:'futsal'})">FUTSAL</button>
+    </div>
+  </div>
+
+  <div class="panel p-3 space-y-2">
+    <div class="text-xs text-slate-400 font-bold">GANTI NAMA TIM</div>
+    <div class="grid grid-cols-2 gap-2">
+      <input id="newHome" class="rounded-lg p-3 min-w-0 bg-white text-slate-900" placeholder="Nama tim kiri">
+      <input id="newAway" class="rounded-lg p-3 min-w-0 bg-white text-slate-900" placeholder="Nama tim kanan">
+    </div>
+    <button class="btn small muted w-full" onclick="renameTeams()">SIMPAN NAMA TIM</button>
+    <button class="btn small danger w-full" onclick="disconnect()">PUTUSKAN KONEKSI</button>
+  </div>
+</section>
+
+<p class="text-center text-[11px] text-slate-500 pb-4">
+  Pastikan TV dan HP terhubung ke internet. Perintah dijalankan oleh TV yang sudah menyetujui pairing.
+</p>
+</main>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDeETyXMv8vb4e8OoNB_UMpCdm2mcP1xLY",
+  authDomain: "score-74bda.firebaseapp.com",
+  databaseURL: "https://score-74bda-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "score-74bda",
+  storageBucket: "score-74bda.firebasestorage.app",
+  messagingSenderId: "588167851195",
+  appId: "1:588167851195:web:1215bb648bab9778fd0d9e"
+};
+
+let db = null, uid = null, sessionId = null, sessionRef = null, stateRef = null;
+
+async function connectTV() {
+  const code = document.getElementById('token').value.trim().toUpperCase();
+  const msg = document.getElementById('connectMsg');
+
+  if (code.length !== 8) {
+    msg.textContent = 'Token harus 8 karakter.';
+    return;
+  }
+
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const user = await firebase.auth().signInAnonymously();
+    uid = user.user.uid;
+    db = firebase.database();
+
+    const codeSnap = await db.ref('pairCodes/' + code).get();
+    if (!codeSnap.exists()) throw new Error('Token tidak ditemukan atau sudah kedaluwarsa.');
+
+    const pair = codeSnap.val();
+    if (Date.now() > pair.expiresAt) throw new Error('Token sudah kedaluwarsa. Minta token baru dari TV.');
+
+    sessionId = pair.sessionId;
+    await db.ref('pairRequests/' + code + '/' + uid).set({
+      status: 'waiting',
+      createdAt: firebase.database.ServerValue.TIMESTAMP
+    });
+
+    msg.textContent = 'Menunggu persetujuan di TV...';
+    sessionRef = db.ref('arenaSessions/' + sessionId);
+
+    db.ref('pairRequests/' + code + '/' + uid + '/status').on('value', snap => {
+      if (snap.val() === 'rejected') {
+        msg.textContent = 'Permintaan ditolak oleh TV.';
+      }
+      if (snap.val() === 'approved') {
+        msg.textContent = 'Disetujui! Remote aktif.';
+        document.getElementById('connect').classList.add('hidden');
+        document.getElementById('controls').classList.remove('hidden');
+        document.getElementById('connection').textContent = '● TERHUBUNG';
+        listenState();
+      }
+    });
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+function listenState() {
+  stateRef = sessionRef.child('state');
+  stateRef.on('value', snap => {
+    const s = snap.val();
+    if (!s) return;
+    document.getElementById('homeName').textContent = s.home?.name || 'TIM KIRI';
+    document.getElementById('awayName').textContent = s.away?.name || 'TIM KANAN';
+    document.getElementById('homeScore').textContent = s.home?.score ?? 0;
+    document.getElementById('awayScore').textContent = s.away?.score ?? 0;
+    document.getElementById('sportLabel').textContent = ({
+      volleyball: 'VOLI',
+      badminton: 'BADMINTON',
+      futsal: 'FUTSAL'
+    })[s.sport] || s.sport;
+  });
+}
+
+async function send(action, args = {}) {
+  if (!sessionRef || !uid) return;
+  try {
+    await sessionRef.child('commands').push({
+      action,
+      args,
+      by: uid,
+      createdAt: firebase.database.ServerValue.TIMESTAMP
+    });
+  } catch (e) {
+    alert('Gagal mengirim perintah: ' + e.message);
+  }
+}
+
+function renameTeams() {
+  const h = document.getElementById('newHome').value.trim();
+  const a = document.getElementById('newAway').value.trim();
+  if (h) send('team-name', { side: 'home', name: h });
+  if (a) send('team-name', { side: 'away', name: a });
+}
+
+async function disconnect() {
+  if (sessionRef && uid) {
+    await sessionRef.child('remoteUid').transaction(v => v === uid ? '' : v);
+  }
+  if (stateRef) stateRef.off();
+  if (sessionRef) sessionRef.off();
+  sessionRef = null;
+  stateRef = null;
+  sessionId = null;
+  document.getElementById('controls').classList.add('hidden');
+  document.getElementById('connect').classList.remove('hidden');
+  document.getElementById('connection').textContent = 'Terputus';
+  document.getElementById('connectMsg').textContent = '';
+  document.getElementById('token').value = '';
+}
+</script>
+</body>
+</html>
